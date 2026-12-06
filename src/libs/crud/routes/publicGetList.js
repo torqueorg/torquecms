@@ -1,4 +1,5 @@
 import debugSetup from 'debug';
+import moduleConfig from '../moduleConfig.js';
 
 async function publicGetSources(req, res, next, dbTable) {
   try {
@@ -12,6 +13,7 @@ async function publicGetSources(req, res, next, dbTable) {
     const title = config.find(setting => setting.id === 'title');
 
     res.render(`publicList`, {
+      moduleConfig,
       title: (title && title.value) || '',
       list: list.map((item, index) => ({
         ...item,

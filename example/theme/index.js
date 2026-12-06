@@ -13,7 +13,7 @@ const mainTheme = {
   routes: [...routes, ...auth.routes, ...config.routes, ...user.routes],
   layouts: path.join(__dirname, 'views', 'layouts'),
   partials: path.join(__dirname, 'views', 'partials'),
-  views: [path.join(__dirname, 'views'), auth.views, config.views],
+  views: [path.join(__dirname, 'views'), auth.views, config.views, user.views],
   assets: path.join(__dirname, 'assets'),
   dbTables: [...auth.dbTables, ...config.dbTables, ...user.dbTables]
 };

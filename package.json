@@ -13,18 +13,18 @@
   "license": "MIT",
   "description": "",
   "dependencies": {
-    "bootstrap": "5.3.8",
-    "bootstrap-icons": "1.13.1",
+    "bootstrap": "5.3.9",
+    "bootstrap-icons": "1.13.2",
     "cookie-parser": "1.4.7",
     "debug": "4.4.3",
-    "dotenv": "17.4.2",
-    "express": "5.2.1",
-    "express-handlebars": "9.0.1",
+    "dotenv": "18.0.10",
+    "ejs": "7.0.2",
+    "express": "5.3.0",
+    "express-ejs-layouts": "2.5.1",
     "formidable": "3.5.4",
-    "hbs": "4.4.0",
     "http-errors": "2.0.1",
-    "jimp": "1.7.0",
-    "jquery": "4.0.0",
+    "jimp": "2.3.0",
+    "jquery": "4.1.0",
     "kill-port": "2.0.1",
     "node-cron": "4.6.0",
     "on-headers": "1.1.0",
@@ -34,14 +34,22 @@
     "webp-converter": "3.0.1"
   },
   "devDependencies": {
-    "@babel/preset-env": "8.0.6",
-    "babel-jest": "30.5.1",
+    "@babel/preset-env": "8.1.5",
+    "babel-jest": "30.5.2",
     "jest": "30.5.2",
     "nodemon": "3.1.14",
-    "prettier": "3.9.8"
+    "prettier": "3.10.2"
   },
   "peerDependencies": {
     "uuid": "14.0.3"
+  },
+  "overrides": {
+    "minimatch": "11.0.10",
+    "glob": "14.0.7",
+    "tar": "8.1.3",
+    "sequelize": {
+      "uuid": "11.1.1"
+    }
   },
   "engines": {
     "node": ">=22"
@@ -62,17 +70,10 @@
           "**/*.css",
           "**/*.scss",
           "**/*.html",
-          "**/*.json",
-          "**/*.hbs"
+          "**/*.json"
         ],
         "options": {
           "singleQuote": false
-        }
-      },
-      {
-        "files": "**/*.hbs",
-        "options": {
-          "parser": "angular"
         }
       }
     ],

@@ -15,7 +15,7 @@ async function addPublic(req, res, next, dbTable) {
     debug('item', item);
 
     res.render(`publicAdd`, {
-      layout: 'layout-base',
+      layout: 'layouts/layoutBase',
       item
     });
   } catch (err) {

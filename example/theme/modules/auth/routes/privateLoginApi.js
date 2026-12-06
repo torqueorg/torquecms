@@ -33,7 +33,7 @@ async function privateLogin(req, res, next) {
     res.redirect('/admin');
   } catch (err) {
     debug('err', err.message);
-    res.render('privateLogin', { layout: 'layoutPrivate', error: err.message });
+    res.render('privateLogin', { layout: 'layouts/layoutPrivate', error: err.message });
   }
 }
 
