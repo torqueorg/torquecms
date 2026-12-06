@@ -6,7 +6,7 @@ import routes from './routes/index.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default {
-  name: 'config',
+  name: 'user',
   dbTables,
   routes,
   views: path.join(__dirname, 'views')

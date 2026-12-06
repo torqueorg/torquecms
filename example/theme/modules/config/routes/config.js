@@ -12,7 +12,7 @@ async function config(req, res, next) {
     debug('config', config);
 
     res.render('privateConfig', {
-      layout: 'layoutPrivate',
+      layout: 'layouts/layoutPrivate',
       config: config
     });
   } catch (err) {

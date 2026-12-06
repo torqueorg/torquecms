@@ -17,7 +17,7 @@ async function adminEdit(req, res, next, dbTable) {
     debug('item', item);
 
     res.render(`adminEdit`, {
-      layout: 'layoutAdmin',
+      layout: 'layouts/layoutPrivate',
       item
     });
   } catch (err) {

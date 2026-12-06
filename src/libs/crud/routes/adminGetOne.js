@@ -19,7 +19,7 @@ async function adminGetOne(req, res, next, dbTable) {
     debug('item', item);
 
     res.render(`adminGetOne`, {
-      layout: 'layoutAdmin',
+      layout: 'layouts/layoutPrivate',
       item
     });
   } catch (err) {

@@ -12,7 +12,7 @@ async function privateGetUsers(req, res, next) {
     debug('users', users);
 
     res.render('privateList', {
-      layout: 'layoutPrivate',
+      layout: 'layouts/layoutPrivate',
       list: users
     });
   } catch (err) {

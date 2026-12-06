@@ -2,15 +2,15 @@
 
 <ul class="nav">
   <li class="nav-item">
-    <a class="nav-link" href="/{{moduleConfig.codeMany}}/add">Add post</a>
+    <a class="nav-link" href="/<%= locals.moduleConfig && locals.moduleConfig.codeMany ? locals.moduleConfig.codeMany : 'posts' %>/add">Add post</a>
   </li>
 </ul>
 
-{{#if message}}
+<% if (locals.message) { %>
   <div class="alert alert-info" role="alert">
-    {{message}}
+    <%= locals.message %>
   </div>
-{{/if}}
+<% } %>
 
 <table class="table">
   <thead>
@@ -27,73 +27,73 @@
   </thead>
   <tbody>
 
-    {{#each posts}}
+    <% for (const item of locals.list || []) { %>
       <tr>
-        <td>{{this.num}}</td>
-        <td>{{#if this.image}}
+        <td><%= item.num %></td>
+        <td><% if (item.image) { %>
             <img
               class="post-list-image-small"
-              src="/files/images/{{this.image}}/small.png"
-              alt="{{this.imageTitle}}"
+              src="/files/images/<%= item.image %>/small.png"
+              alt="<%= item.imageTitle %>"
             />
-          {{/if}}</td>
-        <td>{{this.title}}</td>
+          <% } %></td>
+        <td><%= item.title %></td>
         <td>
-          {{#if this.isFeatured}}
+          <% if (item.isFeatured) { %>
             <i class="bi bi-check-square-fill"></i>
-          {{else}}
+          <% } else { %>
             <i class="bi bi-square"></i>
-          {{/if}}
+          <% } %>
         </td>
         <td>
-          {{#if this.isPublished}}
+          <% if (item.isPublished) { %>
             <i class="bi bi-check-square-fill"></i>
-          {{else}}
+          <% } else { %>
             <i class="bi bi-square"></i>
-          {{/if}}
+          <% } %>
         </td>
-        <td data-dateformat="dd.mm.yyyy">{{this.created}}</td>
-        <td data-dateformat="dd.mm.yyyy">{{this.modified}}</td>
+        <td data-dateformat="dd.mm.yyyy"><%= item.created %></td>
+        <td data-dateformat="dd.mm.yyyy"><%= item.modified %></td>
         <td>
           <button
             type="button"
             class="btn btn-outline-primary btn-sm"
             data-bs-toggle="modal"
-            data-bs-target="#source-content-{{this.id}}"
+            data-bs-target="#source-content-<%= item.id %>"
           >
             <i class="bi bi-eye"></i>
           </button>
           <a
-            href="/admin/sources/add/{{this.id}}"
+            href="/admin/sources/add/<%= item.id %>"
             class="btn btn-outline-primary btn-sm"
           >
             <i class="bi bi-pencil"></i>
           </a>
           <a
-            href="/admin/sources/remove/{{this.id}}"
+            href="/admin/sources/remove/<%= item.id %>"
             class="btn btn-outline-primary btn-sm"
           >
             <i class="bi bi-trash"></i>
           </a>
         </td>
       </tr>
-    {{/each}}
+    <% } %>
   </tbody>
 </table>
 
-{{#each posts}}
+<% for (const item of locals.list || []) { %>
   <div
     class="modal modal-lg fade"
-    id="source-content-{{this.id}}"
+    id="source-content-<%= item.id %>"
     tabindex="-1"
-    aria-labelledby="source-content-{{this.id}}-label"
+    aria-labelledby="source-content-<%= item.id %>-label"
     aria-hidden="true"
   >
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
-          <h1 class="modal-title fs-5" id="source-content-{{this.id}}-label">
-            {{this.title}}
+          <h1 class="modal-title fs-5" id="source-content-<%= item.id %>-label">
+            <%= item.title %>
           </h1>
           <button
             type="button"
@@ -104,19 +104,19 @@
           </button>
         </div>
         <div class="modal-body">
-          {{#if this.image}}
+          <% if (item.image) { %>
             <div>
               <img
                 class="post-list-image-medium"
-                src="/files/images/{{this.image}}/medium.png"
-                alt="{{this.imageTitle}}"
+                src="/files/images/<%= item.image %>/medium.png"
+                alt="<%= item.imageTitle %>"
               />
             </div>
-          {{/if}}
+          <% } %>
 
-          <p>{{this.intro}}</p>
+          <p><%= item.intro %></p>
 
-          {{{this.content}}}
+          <%- item.content %>
         </div>
         <div class="modal-footer">
           <button
@@ -130,4 +130,4 @@
       </div>
     </div>
   </div>
-{{/each}}
+<% } %>

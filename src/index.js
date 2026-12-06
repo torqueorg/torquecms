@@ -5,7 +5,7 @@ import https from 'https';
 import createError from 'http-errors';
 import path from 'node:path';
 import cookieParser from 'cookie-parser';
-import { engine } from 'express-handlebars';
+import expressLayouts from 'express-ejs-layouts';
 import onHeaders from 'on-headers';
 import net from 'net';
 import killPort from 'kill-port';
@@ -162,18 +162,9 @@ function start(optionsStart = {}) {
   app.set('port', port);
   app.set('DB', db);
 
-  app.engine(
-    'hbs',
-    engine({
-      extname: 'hbs',
-      defaultLayout: 'layoutBase',
-      defaultView: 'index',
-      layoutsDir: options.theme.layouts,
-      partialsDir: [options.theme.partials]
-    })
-  );
   app.set('views', views);
-  app.set('view engine', 'hbs');
+  app.set('view engine', 'ejs');
+  app.set('layout', 'layouts/layoutBase');
 
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
@@ -217,6 +208,7 @@ function start(optionsStart = {}) {
     });
   }
 
+  app.use(expressLayouts);
   app.use(router);
   app.use(function (req, res, next) {
     next(createError(404));

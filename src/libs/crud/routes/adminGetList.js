@@ -11,7 +11,7 @@ async function adminGetList(req, res, next, dbTable) {
     debug('list', list.length);
 
     res.render(`adminGetList`, {
-      layout: 'layoutAdmin',
+      layout: 'layouts/layoutPrivate',
       list: list.map((item, index) => ({
         ...item,
         num: index + 1

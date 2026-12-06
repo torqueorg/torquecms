@@ -4,7 +4,7 @@ async function adminAddOne(req, res, next, dbTable) {
   try {
     const debug = debugSetup(`app/src/${dbTable.name}/routes/admin/addOne`);
     res.render(`adminAdd`, {
-      layout: 'layoutAdmin'
+      layout: 'layouts/layoutPrivate'
     });
   } catch (err) {
     debug(err);
