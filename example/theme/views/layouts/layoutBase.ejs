@@ -28,6 +28,11 @@
             <li class="nav-item">
               <a class="nav-link" href="/">Home</a>
             </li>
+            <% if (locals.user) { %>
+              <li class="nav-item">
+                <a class="nav-link<%= (locals.currentPath || '').startsWith('/admin/pages') ? ' active' : '' %>" href="/admin/pages">Pages</a>
+              </li>
+            <% } %>
           </ul>
 
           <ul class="navbar-nav mb-2 mb-lg-0">

@@ -3,7 +3,9 @@ import express from 'express';
 import http from 'http';
 import https from 'https';
 import createError from 'http-errors';
+import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import cookieParser from 'cookie-parser';
 import expressLayouts from 'express-ejs-layouts';
 import onHeaders from 'on-headers';
@@ -14,12 +16,25 @@ import routing from './libs/routing/index.js';
 import normalizePort from './libs/normalizePort/index.js';
 import dbs from './libs/db/index.js';
 import auth from './libs/auth/index.js';
+import {
+  assertMinLength,
+  DEFAULT_MIN_LENGTH
+} from './libs/auth/passwordPolicy.js';
 import crud from './libs/crud/index.js';
+import { createUploadHandler, resolveUploadsDir } from './libs/uploads/index.js';
+import { csrfProtection } from './libs/csrf/index.js';
 
 import themeDefault from './theme/index.js';
 
 const __dirname = import.meta.dirname;
+const require = createRequire(import.meta.url);
+const QUILL_DIST = path.join(
+  path.dirname(require.resolve('quill/package.json')),
+  'dist'
+);
 const debug = debugSetup('app/src/index');
+
+export const GENERIC_ERROR_MESSAGE = 'Something went wrong';
 
 function isPortInUse(port) {
   return new Promise((resolve, reject) => {
@@ -42,18 +57,37 @@ function isPortInUse(port) {
   });
 }
 
+// options.config (from src/libs/config loadConfig) is optional. When it is
+// given, its values are the defaults for port, host, dbPath, uploadsDir, secret,
+// trustProxy, allowed origins and the admin account. Explicit options still win.
+// Without config, the library defaults are unchanged.
 function start(optionsStart = {}) {
+  const config = optionsStart.config || null;
   const optionsDefault = {
-    port: '4444',
-    dbPath: path.join(__dirname, 'data.db'),
+    port: config ? config.port : '4444',
+    // undefined (no config): listen on all interfaces, as before.
+    host: config ? config.host : undefined,
+    dbPath: config ? config.dbPath : path.join(__dirname, 'data.db'),
     theme: themeDefault,
     modules: [],
-    options: {}
+    options: {},
+    secret: config ? config.secret : undefined,
+    uploadsDir: config ? config.uploadsDir : undefined,
+    // Express `trust proxy`: false (default), a hop count, or true.
+    trustProxy: config ? config.trustProxy : false,
+    // true (default), false, or { allowedOrigins, trustProxy }.
+    csrf: true,
+    // Minimum length for new passwords (first admin, create-user). 8 to 128.
+    passwordMinLength: config ? config.minPasswordLength : DEFAULT_MIN_LENGTH
   };
   const options = {};
 
   Object.keys(optionsDefault).forEach(key => {
-    if (key === 'theme') {
+    if (key === 'csrf') {
+      // Not `||`: csrf: false must stay false.
+      options.csrf =
+        optionsStart.csrf === undefined ? optionsDefault.csrf : optionsStart.csrf;
+    } else if (key === 'theme') {
       options.theme = {
         views: []
       };
@@ -70,6 +104,9 @@ function start(optionsStart = {}) {
     }
   });
 
+  // Throws RangeError for a bad value, before the server or database start.
+  assertMinLength(options.passwordMinLength);
+
   const app = express();
   const server =
     options.options && options.options.SSL
@@ -81,6 +118,16 @@ function start(optionsStart = {}) {
           app
         )
       : http.createServer(app);
+  // Default: an uploads folder next to the database file (see resolveUploadsDir).
+  if (optionsStart.uploadsDir) {
+    options.uploadsDir = path.resolve(optionsStart.uploadsDir);
+  } else if (config) {
+    options.uploadsDir = config.uploadsDir;
+  } else {
+    options.uploadsDir = resolveUploadsDir(options.dbPath);
+  }
+  fs.mkdirSync(options.uploadsDir, { recursive: true });
+
   const router = express.Router();
   const views = [];
   const assets = [];
@@ -107,6 +154,8 @@ function start(optionsStart = {}) {
     dbSchemas.push(
       ...options.theme.dbTables.map(dbTable => ({
         name: dbTable.name,
+        crud: dbTable.crud,
+        onChange: dbTable.onChange,
         fields: [...crud.fields, ...dbTable.fields]
       }))
     );
@@ -116,9 +165,10 @@ function start(optionsStart = {}) {
     options.theme.routes.forEach(function (route) {
       const middlewares = [];
 
-      if (route.isPrivate) {
-        middlewares.push(auth.verifyAuth());
-      }
+      // Private routes need a session. Public routes only read it, if present.
+      middlewares.push(
+        route.isPrivate ? auth.verifyAuth() : auth.optionalAuth()
+      );
 
       routing({
         app: router,
@@ -130,7 +180,21 @@ function start(optionsStart = {}) {
     });
   }
 
+  // Image uploads for the rich text editor. Login required.
+  routing({
+    app: router,
+    method: 'post',
+    path: '/admin/uploads',
+    middlewares: [auth.verifyAuth()],
+    callback: createUploadHandler({ uploadsDir: options.uploadsDir })
+  });
+
   dbSchemas.forEach(dbTable => {
+    // Tables with crud: false (auth, user) get no generic admin routes.
+    if (dbTable.crud === false) {
+      return;
+    }
+
     const routes = crud.crud(dbTable);
 
     routes.forEach(route => {
@@ -158,9 +222,17 @@ function start(optionsStart = {}) {
 
   const port = normalizePort(options.port || '4444');
   const db = new dbs['sqlite'](options.dbPath, dbSchemas);
+  const secret = auth.loadSecret({
+    secret: options.secret,
+    dbPath: options.dbPath,
+    secretFile: config ? config.secretFile : undefined
+  });
 
   app.set('port', port);
   app.set('DB', db);
+  // Behind a reverse proxy, this makes req.ip, req.protocol and req.hostname
+  // come from the X-Forwarded-* headers of the trusted hops.
+  app.set('trust proxy', options.trustProxy);
 
   app.set('views', views);
   app.set('view engine', 'ejs');
@@ -168,7 +240,34 @@ function start(optionsStart = {}) {
 
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
-  app.use(cookieParser('secret-token'));
+  app.use(cookieParser(secret));
+
+  // CSRF: header checks on POST, PUT, PATCH, DELETE. Runs before every route.
+  if (options.csrf !== false) {
+    const csrfOptions = options.csrf === true ? {} : options.csrf;
+    // With config, its origins replace the env read (config already parsed it).
+    const envOrigins = config
+      ? config.allowedOrigins
+      : (process.env.TORQUE_ALLOWED_ORIGINS || '')
+          .split(',')
+          .map(origin => origin.trim())
+          .filter(Boolean);
+
+    app.use(
+      csrfProtection({
+        allowedOrigins: [
+          ...(csrfOptions.allowedOrigins || []),
+          ...envOrigins
+        ],
+        // Same value as app `trust proxy`, unless the csrf option sets it.
+        trustProxy:
+          csrfOptions.trustProxy !== undefined
+            ? csrfOptions.trustProxy
+            : Boolean(options.trustProxy)
+      })
+    );
+  }
+
   app.use(async function (req, res, next) {
     // TODO: include IP to debug
     // const ip =
@@ -197,10 +296,24 @@ function start(optionsStart = {}) {
     req.__dirname = __dirname;
     req.__options = { ...options.options };
     res.locals.modules = dbSchemas;
+    res.locals.currentPath = req.path;
 
     next();
   });
   app.use('/files', express.static(path.join(__dirname, '..', 'files')));
+  // Editor assets (Quill) are served from the package, never from a CDN.
+  app.use(
+    '/vendor/quill',
+    express.static(QUILL_DIST, { index: false, dotfiles: 'deny' })
+  );
+  app.use(
+    '/uploads',
+    express.static(options.uploadsDir, {
+      index: false,
+      dotfiles: 'deny',
+      setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff')
+    })
+  );
 
   if (assets && assets.length) {
     assets.forEach(function (asset) {
@@ -215,14 +328,36 @@ function start(optionsStart = {}) {
   });
 
   app.use(function (err, req, res, next) {
-    res.locals.message = err.message;
-    res.locals.error = req.app.get('env') === 'development' ? err : {};
-    res.status(err.status || 500);
+    const status = err.status || 500;
+    const production = process.env.NODE_ENV === 'production';
+    const hideDetails = production && status >= 500;
+
+    if (hideDetails) {
+      // Server side only: method and path, never headers, cookies or body.
+      console.error(`[error] ${req.method} ${req.path} ${status}`, err);
+    }
+
+    // Production 500: a generic message. Development output is unchanged.
+    res.locals.message = hideDetails ? GENERIC_ERROR_MESSAGE : err.message;
+    res.locals.error =
+      process.env.NODE_ENV === 'development' ? err : {};
+    res.status(status);
     res.render('error');
   });
 
   return new Promise((resolve, reject) => {
-    isPortInUse(port)
+    // Wait for the database before the first admin check and before listen.
+    // The server must not accept requests until the schema is ready.
+    db.ready
+      .then(() =>
+        auth.ensureAdmin(db, {
+          email: config ? config.adminEmail : process.env.ADMIN_EMAIL,
+          password: config ? config.adminPassword : process.env.ADMIN_PASSWORD,
+          minLength: options.passwordMinLength,
+          log: console.log
+        })
+      )
+      .then(() => isPortInUse(port))
       .then(async function (isInUse) {
         if (isInUse) {
           if (options.forcePort) {
@@ -232,7 +367,11 @@ function start(optionsStart = {}) {
           }
         }
 
-        server.listen(port);
+        if (options.host) {
+          server.listen(port, options.host);
+        } else {
+          server.listen(port);
+        }
       })
       .catch(function (err) {
         console.error(err);

@@ -1,6 +1,12 @@
 <h1>Login</h1>
 
-<form method="post" enctype="multipart/form-data">
+<% if (locals.error) { %>
+  <div class="alert alert-danger" role="alert">
+    <%= locals.error %>
+  </div>
+<% } %>
+
+<form method="post">
   <div class="mb-3">
     <label for="inputEmail" class="form-label">Email address</label>
     <input
@@ -9,6 +15,8 @@
       class="form-control"
       id="inputEmail"
       placeholder="name@example.com"
+      value="<%= locals.email || '' %>"
+      autocomplete="username"
       required
     />
   </div>
@@ -20,14 +28,12 @@
       class="form-control"
       id="inputPassword"
       placeholder="secret"
+      autocomplete="current-password"
       required
     />
   </div>
 
   <div class="mb-3">
     <button class="btn btn-primary">Login</button>
-    <a class="btn btn-outline-secondary" href="/admin/auth/registration">
-      Registration
-    </a>
   </div>
 </form>

@@ -2,10 +2,25 @@
   "name": "torquecms",
   "version": "1.3.1",
   "main": "index.js",
+  "bin": {
+    "torquecms": "bin/torquecms.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "!src/**/*.test.js",
+    "index.js",
+    "README.md",
+    "LICENSE.md"
+  ],
   "scripts": {
     "start": "NODE_ENV=development nodemon --trace-warnings ./example/index.js",
+    "start:prod": "NODE_ENV=production node bin/torquecms.js",
     "test": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest",
-    "coverage": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest --coverage"
+    "coverage": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest --coverage",
+    "poc": "DB_PATH=/tmp/poc.db PORT=12345 node ./example/index.js",
+    "build:static": "node ./example/build.js",
+    "create-user": "node ./example/create-user.js"
   },
   "type": "module",
   "keywords": [],
@@ -28,6 +43,8 @@
     "kill-port": "2.0.1",
     "node-cron": "4.6.0",
     "on-headers": "1.1.0",
+    "quill": "2.0.3",
+    "sanitize-html": "2.18.2",
     "sequelize": "6.37.8",
     "sqlite3": "6.0.1",
     "uuid": "14.0.3",

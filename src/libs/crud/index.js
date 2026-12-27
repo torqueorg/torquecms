@@ -1,92 +1,39 @@
 import path, { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-// import routes from './routes/index.js';
+import adminAddApi from './routes/adminAddApi.js';
 import adminAddOne from './routes/adminAddOne.js';
 import adminEdit from './routes/adminEdit.js';
 import adminGetList from './routes/adminGetList.js';
 import adminGetOne from './routes/adminGetOne.js';
-// import adminUpdateList from './routes/adminUpdateList.js';
 import adminUpdateOne from './routes/adminUpdateOne.js';
-// import adminRemoveList from './routes/adminRemoveList.js';
 import adminRemoveOne from './routes/adminRemoveOne.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+// Order matters: /add and /:id/edit must be registered before /:id.
+// Browser forms only send GET and POST, so update and delete use POST.
+// PUT and DELETE are kept as aliases for API clients.
 const crud = dbTable => {
-  const routeAdminAdd = {
-    method: 'post',
-    path: `/admin/${dbTable.name}/add`,
+  const base = `/admin/${dbTable.name}`;
+  const route = (method, path, handler) => ({
+    method,
+    path,
     isPrivate: true,
     callback: function (req, res, next) {
-      adminAddOne(req, res, next, dbTable);
+      handler(req, res, next, dbTable);
     }
-  };
-  const routeAdminEdit = {
-    method: 'post',
-    path: `/admin/${dbTable.name}/add/:id`,
-    isPrivate: true,
-    callback: function (req, res, next) {
-      adminEdit(req, res, next, dbTable);
-    }
-  };
-  const routeAdminGetList = {
-    method: 'get',
-    path: `/admin/${dbTable.name}`,
-    isPrivate: true,
-    callback: function (req, res, next) {
-      adminGetList(req, res, next, dbTable);
-    }
-  };
-  const routeAdminGetOne = {
-    method: 'get',
-    path: `/admin/${dbTable.name}/:id`,
-    isPrivate: true,
-    callback: function (req, res, next) {
-      adminGetOne(req, res, next, dbTable);
-    }
-  };
-  // const routeAdminUpdateList = {
-  //   method: 'put',
-  //   path: `/admin/${dbTable.name}`,
-  //   isPrivate: true,
-  //   callback: function (req, res, next) {
-  //     adminUpdateList(req, res, next, dbTable);
-  //   }
-  // };
-  const routeAdminUpdateOne = {
-    method: 'put',
-    path: `/admin/${dbTable.name}/:id`,
-    isPrivate: true,
-    callback: function (req, res, next) {
-      adminUpdateOne(req, res, next, dbTable);
-    }
-  };
-  // const routeAdminRemoveList = {
-  //   method: 'delete',
-  //   path: `/admin/${dbTable.name}`,
-  //   isPrivate: true,
-  //   callback: function (req, res, next) {
-  //     adminRemoveList(req, res, next, dbTable);
-  //   }
-  // };
-  const routeAdminRemoveOne = {
-    method: 'delete',
-    path: `/admin/${dbTable.name}/:id`,
-    isPrivate: true,
-    callback: function (req, res, next) {
-      adminRemoveOne(req, res, next, dbTable);
-    }
-  };
+  });
 
   return [
-    routeAdminAdd,
-    routeAdminEdit,
-    routeAdminGetList,
-    routeAdminGetOne,
-    // routeAdminUpdateList,
-    routeAdminUpdateOne,
-    // routeAdminRemoveList,
-    routeAdminRemoveOne
+    route('get', base, adminGetList),
+    route('get', `${base}/add`, adminAddOne),
+    route('post', `${base}/add`, adminAddApi),
+    route('get', `${base}/:id/edit`, adminEdit),
+    route('post', `${base}/:id`, adminUpdateOne),
+    route('post', `${base}/:id/delete`, adminRemoveOne),
+    route('put', `${base}/:id`, adminUpdateOne),
+    route('delete', `${base}/:id`, adminRemoveOne),
+    route('get', `${base}/:id`, adminGetOne)
   ];
 };
 

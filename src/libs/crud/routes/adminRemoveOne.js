@@ -1,28 +1,27 @@
 import debugSetup from 'debug';
+import { notifyChange } from '../notifyChange.js';
 
 async function adminRemoveOne(req, res, next, dbTable) {
+  const debug = debugSetup(`app/src/${dbTable.name}/routes/admin/removeOne`);
+
   try {
-    const debug = debugSetup(`app/src/${dbTable.name}/routes/admin/removeOne`);
-
-    debug('type', dbTable.name);
-
-    const { id } = req.params;
-
-    debug('id', id);
-
-    if (!id) {
-      return res.render('error', { message: 'No ID provided' });
-    }
-
     const db = req.app.get('DB');
-    const item = await db.removeOne(dbTable.name, id);
+    const { id } = req.params;
+    const item = await db.getOne(dbTable.name, id);
 
     debug('item', item);
+
+    if (!item) {
+      return res.status(404).render('error', { message: 'Not found' });
+    }
+
+    await db.removeOne(dbTable.name, id);
+    notifyChange(dbTable, 'remove', id);
 
     res.redirect(`/admin/${dbTable.name}`);
   } catch (err) {
     debug(err);
-    res.render('error', { message: err.message, error: err });
+    res.status(500).render('error', { message: err.message });
   }
 }
 

@@ -4,10 +4,10 @@ const debug = debugSetup('app/src/modules/auth/routes/private-logout');
 
 async function privateLogout(req, res, next) {
   try {
-    debug('login');
+    debug('logout page');
     res.render('privateLogout', { layout: 'layouts/layoutPrivate' });
   } catch (err) {
-    res.send(err);
+    next(err);
   }
 }
 

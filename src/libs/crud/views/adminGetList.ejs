@@ -1,133 +1,67 @@
-<h1><%= locals.title || 'List' %></h1>
+<% const fields = locals.fields || []; %>
+<% const rows = locals.rows || []; %>
+
+<h1><%= locals.table %></h1>
 
 <ul class="nav">
   <li class="nav-item">
-    <a class="nav-link" href="/admin/posts/add">Add post</a>
+    <a class="nav-link" href="/admin/<%= locals.table %>/add">Add</a>
   </li>
 </ul>
-
-<% if (locals.message) { %>
-  <div class="alert alert-info" role="alert">
-    <%= locals.message %>
-  </div>
-<% } %>
 
 <table class="table">
   <thead>
     <tr>
       <th>#</th>
-      <th>Image</th>
-      <th>Title</th>
-      <th>Featured</th>
-      <th>Published</th>
+      <% for (const field of fields) { %>
+        <th><%= field.label || field.name %></th>
+      <% } %>
       <th>Created</th>
       <th>Modified</th>
       <th></th>
     </tr>
   </thead>
   <tbody>
-
-    <% for (const item of locals.list || []) { %>
+    <% for (const row of rows) { %>
+      <% const base = `/admin/${locals.table}/${encodeURIComponent(row.id)}`; %>
       <tr>
-        <td><%= item.num %></td>
-        <td><% if (item.image) { %>
-            <img
-              class="post-list-image-small"
-              src="/files/images/<%= item.image %>/small.png"
-              alt="<%= item.imageTitle %>"
-            />
-          <% } %></td>
-        <td><%= item.title %></td>
-        <td>
-          <% if (item.isFeatured) { %>
-            <i class="bi bi-check-square-fill"></i>
-          <% } else { %>
-            <i class="bi bi-square"></i>
+        <td><%= row.num %></td>
+        <% for (const cell of row.cells) { %>
+          <td>
+            <% if (cell.checkbox) { %>
+              <i class="bi <%= cell.checked ? 'bi-check-square-fill' : 'bi-square' %>"></i>
+            <% } else { %>
+              <%= cell.text %>
+            <% } %>
+          </td>
+        <% } %>
+        <td data-dateformat="dd.mm.yyyy"><%= row.created %></td>
+        <td data-dateformat="dd.mm.yyyy"><%= row.modified %></td>
+        <td class="text-nowrap">
+          <% if (row.viewHref) { %>
+            <a class="btn btn-outline-secondary btn-sm" href="<%= row.viewHref %>" target="_blank" rel="noopener noreferrer" title="View">
+              <i class="bi bi-box-arrow-up-right"></i>
+              <span class="visually-hidden">View</span>
+            </a>
           <% } %>
-        </td>
-        <td>
-          <% if (item.isPublished) { %>
-            <i class="bi bi-check-square-fill"></i>
-          <% } else { %>
-            <i class="bi bi-square"></i>
-          <% } %>
-        </td>
-        <td data-dateformat="dd.mm.yyyy"><%= item.created %></td>
-        <td data-dateformat="dd.mm.yyyy"><%= item.modified %></td>
-        <td>
-          <button
-            type="button"
-            class="btn btn-outline-primary btn-sm"
-            data-bs-toggle="modal"
-            data-bs-target="#source-content-<%= item.id %>"
-          >
+          <a class="btn btn-outline-primary btn-sm" href="<%= base %>">
             <i class="bi bi-eye"></i>
-          </button>
-          <a
-            href="/admin/sources/add/<%= item.id %>"
-            class="btn btn-outline-primary btn-sm"
-          >
+          </a>
+          <a class="btn btn-outline-primary btn-sm" href="<%= base %>/edit">
             <i class="bi bi-pencil"></i>
           </a>
-          <a
-            href="/admin/sources/remove/<%= item.id %>"
-            class="btn btn-outline-primary btn-sm"
+          <form
+            method="post"
+            action="<%= base %>/delete"
+            class="d-inline"
+            onsubmit="return confirm('Delete this item?');"
           >
-            <i class="bi bi-trash"></i>
-          </a>
+            <button type="submit" class="btn btn-outline-danger btn-sm">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
         </td>
       </tr>
     <% } %>
   </tbody>
 </table>
-
-<% for (const item of locals.list || []) { %>
-  <div
-    class="modal modal-lg fade"
-    id="source-content-<%= item.id %>"
-    tabindex="-1"
-    aria-labelledby="source-content-<%= item.id %>-label"
-    aria-hidden="true"
-  >
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h1 class="modal-title fs-5" id="source-content-<%= item.id %>-label">
-            <%= item.title %>
-          </h1>
-          <button
-            type="button"
-            class="btn-close"
-            data-bs-dismiss="modal"
-            aria-label="Close"
-          >
-          </button>
-        </div>
-        <div class="modal-body">
-          <% if (item.image) { %>
-            <div>
-              <img
-                class="post-list-image-medium"
-                src="/files/images/<%= item.image %>/medium.png"
-                alt="<%= item.imageTitle %>"
-              />
-            </div>
-          <% } %>
-
-          <p><%= item.intro %></p>
-
-          <%- item.content %>
-        </div>
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            data-bs-dismiss="modal"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-<% } %>

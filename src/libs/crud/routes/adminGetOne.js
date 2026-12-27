@@ -1,30 +1,30 @@
 import debugSetup from 'debug';
+import { editableFields } from '../fields.js';
 
 async function adminGetOne(req, res, next, dbTable) {
+  const debug = debugSetup(`app/src/${dbTable.name}/routes/admin/getOne`);
+
   try {
-    const debug = debugSetup(`app/src/${dbTable.name}/routes/admin/getOne`);
-    debug('type', dbTable.name);
-
-    const { id } = req.params;
-
-    debug('id', id);
-
-    if (!id) {
-      return res.render('error', { message: 'No ID provided' });
-    }
-
     const db = req.app.get('DB');
+    const { id } = req.params;
     const item = await db.getOne(dbTable.name, id);
 
     debug('item', item);
 
-    res.render(`adminGetOne`, {
+    if (!item) {
+      return res.status(404).render('error', { message: 'Not found' });
+    }
+
+    res.render('adminGetOne', {
       layout: 'layouts/layoutPrivate',
+      title: dbTable.name,
+      table: dbTable.name,
+      fields: editableFields(dbTable),
       item
     });
   } catch (err) {
     debug(err);
-    res.render('error', { message: err.message, error: err });
+    res.status(500).render('error', { message: err.message });
   }
 }
 

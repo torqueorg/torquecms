@@ -1,6 +1,7 @@
 export default [
   {
     name: 'auth',
+    crud: false,
     fields: [
       {
         name: 'userId',

@@ -38,8 +38,18 @@
 
           <ul class="navbar-nav mb-2 mb-lg-0">
             <li class="nav-item">
+              <a class="nav-link<%= (locals.currentPath || '').startsWith('/admin/pages') ? ' active' : '' %>" href="/admin/pages">Pages</a>
+            </li>
+            <li class="nav-item">
               <a class="nav-link" href="/admin/modules/config">Config</a>
             </li>
+            <% if (locals.user) { %>
+              <li class="nav-item">
+                <form method="post" action="/admin/auth/logout" class="d-flex">
+                  <button type="submit" class="btn btn-link nav-link">Logout</button>
+                </form>
+              </li>
+            <% } %>
             <li class="nav-item">
               <a class="nav-link" href="/" target="_blank">Preview
                 <i class="bi bi-box-arrow-up-right"></i></a>
@@ -50,12 +60,6 @@
     </nav>
 
     <div class="container-fluid">
-      <% if (locals.error) { %>
-        <div class="alert alert-danger" role="alert">
-          <%= locals.error %>
-        </div>
-      <% } %>
-
       <%- body %>
     </div>
   </body>

@@ -1,40 +1,61 @@
 import debugSetup from 'debug';
-import { v7 as uuid } from 'uuid';
-import { forms, auth } from '../../../../../index.js';
+import auth from '../../../../../src/libs/auth/index.js';
+import { normalizeEmail } from '../../../../../src/libs/auth/bootstrap.js';
+import { readForm } from '../../../../../src/libs/forms/index.js';
 
 const debug = debugSetup('app/src/modules/auth/routes/private-login-api');
 
-async function privateLogin(req, res, next) {
+const INVALID = 'Invalid email or password';
+const LOCKED = 'Too many attempts, try again later';
+
+const limiter = auth.createRateLimiter();
+
+function render(res, status, error, email = '') {
+  return res.status(status).render('privateLogin', {
+    layout: 'layouts/layoutPrivate',
+    error,
+    email
+  });
+}
+
+// Never log the password, or the email and password together.
+async function privateLoginApi(req, res, next) {
   try {
+    const fields = await readForm(req);
+    const email = normalizeEmail(fields.email || '');
+    const password = typeof fields.password === 'string' ? fields.password : '';
+
+    if (!email || !password) {
+      return render(res, 401, INVALID, email);
+    }
+
+    const key = `${req.ip}|${email}`;
+
+    if (limiter.isBlocked(key)) {
+      debug('rate limited');
+      return render(res, 429, LOCKED, email);
+    }
+
     const db = req.app.get('DB');
-    const { email, password } = (await forms.parseForm(req)).fieldsSingle;
+    const user = await db.getOneBy('user', 'email', email);
+    const ok = user
+      ? await auth.verifyPassword(password, user.password)
+      : await auth.verifyDummyPassword(password);
 
-    debug('login values', `${email}`, `${password}`);
-
-    if (!email) {
-      throw new Error('No email');
+    if (!user || !ok) {
+      limiter.recordFailure(key);
+      debug('login failed');
+      return render(res, 401, INVALID, email);
     }
 
-    if (!password) {
-      throw new Error('No password');
-    }
-
-    const id = uuid();
-    const dateNow = new Date().toISOString();
-    await db.addOne('auth', {
-      id,
-      userId: 'userid',
-      created: dateNow,
-      modified: dateNow,
-      expire: dateNow
-    });
-
-    auth.createAuth(res, id);
+    limiter.reset(key);
+    await auth.createAuth(req, res, user.id);
+    debug('login ok');
     res.redirect('/admin');
   } catch (err) {
-    debug('err', err.message);
-    res.render('privateLogin', { layout: 'layouts/layoutPrivate', error: err.message });
+    debug('login error', err.message);
+    next(err);
   }
 }
 
-export default privateLogin;
+export default privateLoginApi;

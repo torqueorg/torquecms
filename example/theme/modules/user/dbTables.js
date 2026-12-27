@@ -1,6 +1,7 @@
 export default [
   {
     name: 'user',
+    crud: false,
     fields: [
       {
         name: 'firstName',

@@ -1,1 +1,15 @@
+<% const pages = locals.pages || []; %>
 <h1>Welcome to EXAMPLE!</h1>
+
+<% if (pages.length) { %>
+  <ul class="list-unstyled">
+    <% for (const page of pages) { %>
+      <li class="mb-2">
+        <a href="/<%= encodeURIComponent(page.slug) %>/"><%= page.title %></a>
+        <small class="text-body-secondary"><%= String(page.created).slice(0, 10) %></small>
+      </li>
+    <% } %>
+  </ul>
+<% } else { %>
+  <p>No pages yet.</p>
+<% } %>

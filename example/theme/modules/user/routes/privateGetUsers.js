@@ -7,7 +7,9 @@ async function privateGetUsers(req, res, next) {
     debug('get users');
 
     const db = req.app.get('DB');
-    const users = await db.get('user');
+    const rows = await db.get('user');
+    // Never send credentials to the page.
+    const users = rows.map(({ password, recoveryToken, ...safe }) => safe);
 
     debug('users', users);
 

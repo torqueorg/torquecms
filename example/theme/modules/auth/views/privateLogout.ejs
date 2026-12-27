@@ -1,20 +1,8 @@
-<form>
-  <div class="mb-3">
-    <label for="inputEmail" class="form-label">Email address</label>
-    <input
-      type="email"
-      class="form-control"
-      id="inputEmail"
-      placeholder="name@example.com"
-    />
-  </div>
-  <div class="mb-3">
-    <label for="inputPassword" class="form-label">Password</label>
-    <input
-      type="password"
-      class="form-control"
-      id="inputPassword"
-      placeholder="secret"
-    />
-  </div>
+<h1>Logout</h1>
+
+<p>Sign out of the admin area?</p>
+
+<form method="post" action="/admin/auth/logout">
+  <button type="submit" class="btn btn-primary">Logout</button>
+  <a class="btn btn-outline-secondary" href="/admin">Cancel</a>
 </form>

@@ -1,14 +1,22 @@
 import debugSetup from 'debug';
+import { editableFields } from '../fields.js';
 
 async function adminAddOne(req, res, next, dbTable) {
+  const debug = debugSetup(`app/src/${dbTable.name}/routes/admin/addOne`);
+
   try {
-    const debug = debugSetup(`app/src/${dbTable.name}/routes/admin/addOne`);
-    res.render(`adminAdd`, {
-      layout: 'layouts/layoutPrivate'
+    res.render('adminForm', {
+      layout: 'layouts/layoutPrivate',
+      title: dbTable.name,
+      table: dbTable.name,
+      fields: editableFields(dbTable),
+      item: {},
+      errors: [],
+      isEdit: false
     });
   } catch (err) {
     debug(err);
-    res.render('error', { message: err.message, error: err });
+    res.status(500).render('error', { message: err.message });
   }
 }
 

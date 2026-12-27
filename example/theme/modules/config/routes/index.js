@@ -5,13 +5,13 @@ export default [
   {
     method: 'get',
     path: '/admin/modules/config',
-    isPrivate: false,
+    isPrivate: true,
     callback: config
   },
   {
     method: 'post',
     path: '/admin/modules/config',
-    isPrivate: false,
+    isPrivate: true,
     callback: configApi
   }
 ];

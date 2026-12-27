@@ -5,13 +5,13 @@ export default [
   {
     method: 'get',
     path: '/getUsers',
-    isPrivate: false,
+    isPrivate: true,
     callback: privateGetUsers
   },
   {
     method: 'post',
     path: '/updateUsers',
-    isPrivate: false,
+    isPrivate: true,
     callback: privateUpdateUserApi
   }
 ];

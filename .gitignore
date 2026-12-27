@@ -134,3 +134,18 @@ dist
 
 # MacOS
 .DS_Store
+
+# Static site build output (POC)
+example/dist
+
+# Uploaded images for the example site
+example/uploads/
+
+# Cookie signing secret (created at first start)
+.torque-secret
+
+# Production data folder (default TORQUE_DATA_DIR)
+/data/
+
+# Local development data (start.sh)
+.local-data/

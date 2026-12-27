@@ -1,1 +1,26 @@
-<h1>Admin Get One</h1>
+<% const item = locals.item || {}; %>
+<% const fields = locals.fields || []; %>
+
+<h1><%= locals.table %></h1>
+
+<div class="mb-3">
+  <a class="btn btn-outline-secondary btn-sm" href="/admin/<%= locals.table %>">Back</a>
+  <a class="btn btn-primary btn-sm" href="/admin/<%= locals.table %>/<%= encodeURIComponent(item.id) %>/edit">Edit</a>
+</div>
+
+<dl class="row">
+  <% for (const field of fields) { %>
+    <dt class="col-sm-3"><%= field.label || field.name %></dt>
+    <dd class="col-sm-9">
+      <% if (field.input === 'checkbox') { %>
+        <%= item[field.name] === '1' ? 'Yes' : 'No' %>
+      <% } else { %>
+        <%= item[field.name] %>
+      <% } %>
+    </dd>
+  <% } %>
+  <dt class="col-sm-3">Created</dt>
+  <dd class="col-sm-9"><%= item.created %></dd>
+  <dt class="col-sm-3">Modified</dt>
+  <dd class="col-sm-9"><%= item.modified %></dd>
+</dl>

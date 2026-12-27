@@ -4,6 +4,14 @@ import Sequelize from 'sequelize';
 const debug = debugSetup('app/src/libs/db/sqlite');
 const dbDebug = debugSetup('db:sqlite');
 
+const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function assertIdentifier(name) {
+  if (typeof name !== 'string' || !IDENTIFIER.test(name)) {
+    throw new Error(`Invalid SQL identifier: ${String(name)}`);
+  }
+}
+
 class Sqlite {
   constructor(pathToDb, modules) {
     this.pathToDb = pathToDb;
@@ -45,6 +53,7 @@ class Sqlite {
       }
     } catch (e) {
       debug('Init Error', e);
+      throw e;
     }
 
     return this;
@@ -70,6 +79,8 @@ class Sqlite {
   }
 
   get(type, options) {
+    assertIdentifier(type);
+
     const query = [`SELECT * FROM ${type}`];
     const replacements = {};
 
@@ -81,6 +92,7 @@ class Sqlite {
       }
 
       if (options.from) {
+        assertIdentifier(options.from.key);
         where.push(`${options.from.key} >= :fromValue`);
         replacements.fromValue = options.from.value;
       }
@@ -111,6 +123,8 @@ class Sqlite {
   getOne(type, id) {
     return new Promise(async (resolve, reject) => {
       try {
+        assertIdentifier(type);
+
         const db = this.open();
         const [result] = await db.query(
           `SELECT * FROM ${type} WHERE id = :id`,
@@ -123,9 +137,29 @@ class Sqlite {
     });
   }
 
+  getOneBy(type, column, value) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        assertIdentifier(type);
+        assertIdentifier(column);
+
+        const db = this.open();
+        const [result] = await db.query(
+          `SELECT * FROM ${type} WHERE ${column} = :value LIMIT 1`,
+          { replacements: { value }, raw: true }
+        );
+        resolve(result && result.length ? result[0] : undefined);
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
   addOne(type, item) {
     return new Promise(async (resolve, reject) => {
       try {
+        assertIdentifier(type);
+
         const db = this.open();
         const columns = [];
         const placeholders = [];
@@ -133,6 +167,7 @@ class Sqlite {
 
         Object.keys(item).forEach(key => {
           if (item.hasOwnProperty(key)) {
+            assertIdentifier(key);
             columns.push(key);
             placeholders.push(`:${key}`);
 
@@ -160,12 +195,15 @@ class Sqlite {
   updateOne(type, id, item) {
     return new Promise(async (resolve, reject) => {
       try {
+        assertIdentifier(type);
+
         const db = this.open();
         const sets = [];
         const replacements = { id };
 
         Object.keys(item).forEach(key => {
           if (item.hasOwnProperty(key)) {
+            assertIdentifier(key);
             sets.push(`${key} = :${key}`);
             replacements[key] = item[key];
           }
@@ -185,6 +223,8 @@ class Sqlite {
   removeOne(type, id) {
     return new Promise(async (resolve, reject) => {
       try {
+        assertIdentifier(type);
+
         const db = this.open();
         const [result] = await db.query(
           `DELETE FROM ${type} WHERE id = :id`,
@@ -200,6 +240,8 @@ class Sqlite {
   getCount(type) {
     return new Promise(async (resolve, reject) => {
       try {
+        assertIdentifier(type);
+
         const db = this.open();
         const [result] = await db.query(`SELECT COUNT("_id") FROM ${type}`, {
           raw: true

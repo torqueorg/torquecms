@@ -7,7 +7,7 @@ async function privateLogin(req, res, next) {
     debug('login');
     res.render('privateLogin', { layout: 'layouts/layoutPrivate' });
   } catch (err) {
-    res.send(err);
+    next(err);
   }
 }
 

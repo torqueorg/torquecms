@@ -1,0 +1,92 @@
+<% const item = locals.item || {}; %>
+<% const errors = locals.errors || []; %>
+<% const fields = locals.fields || []; %>
+<% const isEdit = !!locals.isEdit; %>
+<% const action = isEdit ? `/admin/${locals.table}/${encodeURIComponent(item.id)}` : `/admin/${locals.table}/add`; %>
+<% const hasRichText = fields.some(field => field.input === 'richtext'); %>
+<% const hasSlugFrom = fields.some(field => field.slugFrom); %>
+
+<% if (hasRichText) { %>
+  <link rel="stylesheet" href="/vendor/quill/quill.snow.css" />
+<% } %>
+
+<h1><%= isEdit ? 'Edit' : 'Add' %> <%= locals.table %></h1>
+
+<% if (errors.length) { %>
+  <div class="alert alert-danger" role="alert">
+    <ul class="mb-0">
+      <% for (const error of errors) { %>
+        <li><%= error %></li>
+      <% } %>
+    </ul>
+  </div>
+<% } %>
+
+<form method="post" action="<%= action %>" id="crud-form">
+  <div class="mb-3 text-end">
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a class="btn btn-outline-secondary" href="/admin/<%= locals.table %>">Cancel</a>
+  </div>
+
+  <% for (const field of fields) { %>
+    <% const value = item[field.name] == null ? '' : String(item[field.name]); %>
+    <% const inputId = `field-${field.name}`; %>
+    <% const required = field.required && !field.slugFrom ? ' required' : ''; %>
+    <div class="mb-3">
+      <% if (field.input === 'checkbox') { %>
+        <div class="form-check">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            name="<%= field.name %>"
+            id="<%= inputId %>"
+            value="1"
+            <%= value === '1' ? 'checked' : '' %>
+          />
+          <label class="form-check-label" for="<%= inputId %>"><%= field.label || field.name %></label>
+        </div>
+      <% } else if (field.input === 'richtext') { %>
+        <label class="form-label" id="label-<%= field.name %>"><%= field.label || field.name %></label>
+        <div
+          class="richtext-editor bg-white"
+          id="editor-<%= field.name %>"
+          data-richtext-field="<%= field.name %>"
+          aria-labelledby="label-<%= field.name %>"
+        ></div>
+        <%# Holds the HTML that is submitted. adminForm.js keeps it in sync with the editor. %>
+        <input type="hidden" name="<%= field.name %>" id="<%= inputId %>" value="<%= value %>" />
+      <% } else { %>
+        <label class="form-label" for="<%= inputId %>"><%= field.label || field.name %></label>
+        <% if (field.input === 'textarea') { %>
+          <textarea
+            class="form-control"
+            name="<%= field.name %>"
+            id="<%= inputId %>"
+            rows="8"<%= required %>
+          ><%= value %></textarea>
+        <% } else { %>
+          <input
+            class="form-control"
+            type="text"
+            name="<%= field.name %>"
+            id="<%= inputId %>"
+            value="<%= value %>"<%= required %><% if (field.slugFrom) { %>
+            aria-describedby="hint-<%= field.name %>"<% if (!isEdit) { %>
+            data-slug-from="<%= field.slugFrom %>"
+            data-slug-live="1"<% } %><% } %>
+          />
+          <% if (field.slugFrom) { %>
+            <div class="form-text" id="hint-<%= field.name %>">Leave empty to generate from the title</div>
+          <% } %>
+        <% } %>
+      <% } %>
+    </div>
+  <% } %>
+</form>
+
+<% if (hasRichText) { %>
+  <script src="/vendor/quill/quill.js"></script>
+<% } %>
+<% if (hasRichText || hasSlugFrom) { %>
+  <script src="/js/adminForm.js"></script>
+<% } %>
