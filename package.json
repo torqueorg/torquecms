@@ -26,7 +26,7 @@
     "jimp": "2.3.0",
     "jquery": "4.1.0",
     "kill-port": "2.0.1",
-    "node-cron": "4.6.0",
+    "node-cron": "4.6.2",
     "on-headers": "1.1.0",
     "sequelize": "6.37.8",
     "sqlite3": "6.0.1",
