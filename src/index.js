@@ -42,7 +42,7 @@ function isPortInUse(port) {
   });
 }
 
-function start(optionsStart = {}) {
+async function start(optionsStart = {}) {
   const optionsDefault = {
     port: '4444',
     dbPath: path.join(__dirname, 'data.db'),
@@ -221,55 +221,34 @@ function start(optionsStart = {}) {
     res.render('error');
   });
 
-  return new Promise((resolve, reject) => {
-    isPortInUse(port)
-      .then(async function (isInUse) {
-        if (isInUse) {
-          if (options.forcePort) {
-            await killPort(port);
-          } else {
-            debug(`Port ${port} is in use; set options.forcePort: true to kill it`);
-          }
-        }
+  try {
+    await db.ready;
 
-        server.listen(port);
-      })
-      .catch(function (err) {
-        console.error(err);
-        reject(err);
+    if (await isPortInUse(port)) {
+      if (options.forcePort) {
+        await killPort(port);
+      } else {
+        debug(`Port ${port} is in use; set options.forcePort: true to kill it`);
+      }
+    }
+
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, () => {
+        server.off('error', reject);
+        resolve();
       });
-
-    server.on('error', function (error) {
-      if (error.syscall !== 'listen') {
-        reject(error);
-        throw error;
-      }
-
-      const bind = typeof port === 'string' ? 'Pipe ' + port : 'Port ' + port;
-
-      switch (error.code) {
-        case 'EACCES':
-          console.error(bind + ' requires elevated privileges');
-          process.exit(1);
-          break;
-        case 'EADDRINUSE':
-          console.error(bind + ' is already in use');
-          process.exit(1);
-          break;
-        default:
-          reject(error);
-          throw error;
-      }
     });
+  } catch (err) {
+    await db.close();
+    throw err;
+  }
 
-    server.on('listening', function () {
-      const addr = server.address();
-      const bind =
-        typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port;
-      debug('Listening on ' + bind);
-      resolve({ app, server, db, port });
-    });
-  });
+  const addr = server.address();
+  const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port;
+  debug('Listening on ' + bind);
+
+  return { app, server, db, port };
 }
 
 export default start;
