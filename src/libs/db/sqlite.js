@@ -1,7 +1,6 @@
 import debugSetup from 'debug';
 import Sequelize from 'sequelize';
 
-const debug = debugSetup('app/src/libs/db/sqlite');
 const dbDebug = debugSetup('db:sqlite');
 
 class Sqlite {
@@ -12,41 +11,38 @@ class Sqlite {
   }
 
   async init(modules) {
-    try {
-      const db = this.open();
-      const [tables] = await db.query(
-        'SELECT name FROM sqlite_master WHERE type="table"',
-        { raw: true }
+    const db = this.open();
+    const [tables] = await db.query(
+      'SELECT name FROM sqlite_master WHERE type="table"',
+      { raw: true }
+    );
+
+    if (modules && modules.length) {
+      await Promise.all(
+        modules.map(
+          module =>
+            new Promise((resolve, reject) => {
+              if (tables.find(table => table.name === module.name)) {
+                resolve();
+                return;
+              }
+
+              const fields = module.fields.map(function (field) {
+                return [field.name, field.type, field.params.join(' ')].join(
+                  ' '
+                );
+              });
+
+              return db
+                .query(`CREATE TABLE ${module.name} (${fields.join(',')})`, {
+                  raw: true
+                })
+                .then(resolve)
+                .catch(reject);
+            })
+        )
       );
-
-      if (modules && modules.length) {
-        await Promise.all(
-          modules.map(
-            module =>
-              new Promise((resolve, reject) => {
-                if (tables.find(table => table.name === module.name)) {
-                  resolve();
-                  return;
-                }
-
-                const fields = module.fields.map(function (field) {
-                  return [field.name, field.type, field.params.join(' ')].join(
-                    ' '
-                  );
-                });
-
-                return db.query(
-                  `CREATE TABLE ${module.name} (${fields.join(',')})`,
-                  { raw: true }
-                ).then(resolve).catch(reject);
-              })
-          )
-        );
-      }
-    } catch (e) {
-      debug('Init Error', e);
     }
-
     return this;
   }
 
@@ -141,7 +137,9 @@ class Sqlite {
               typeof value === 'number'
                 ? value
                 : typeof value === 'boolean'
-                  ? value ? 1 : 0
+                  ? value
+                    ? 1
+                    : 0
                   : value;
           }
         });
@@ -186,10 +184,10 @@ class Sqlite {
     return new Promise(async (resolve, reject) => {
       try {
         const db = this.open();
-        const [result] = await db.query(
-          `DELETE FROM ${type} WHERE id = :id`,
-          { replacements: { id }, raw: true }
-        );
+        const [result] = await db.query(`DELETE FROM ${type} WHERE id = :id`, {
+          replacements: { id },
+          raw: true
+        });
         resolve(result);
       } catch (err) {
         reject(err);
